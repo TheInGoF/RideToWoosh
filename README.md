@@ -253,11 +253,6 @@ the GPL.
 
 If your project helped and is not listed, please open an issue.
 
-## On LLM use
-
-Built human-in-the-loop with an LLM: the idea and every design decision are human,
-the implementation is largely model-written from targeted, well-scoped prompts.
-
 ---
 
 [![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/lordvonbaum)
