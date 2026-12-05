@@ -1,0 +1,55 @@
+/* Page frame: header, navigation, views, cards, dialogs. */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px max(16px,env(safe-area-inset-left));background:#0b1119;
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--o),var(--b))}
+.logo svg{width:19px;height:19px}
+
+/* Phones: tab bar at the bottom, in reach of the thumb. */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);background:#0b1119;border-top:1px solid var(--line)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;
+  color:var(--faint);font-size:12px;font-weight:700;cursor:pointer;position:relative}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--o2)}
+.tabs .pip{position:absolute;top:10px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--o);border:2px solid var(--bg2)}
+
+main{max-width:980px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom))}
+.view{animation:fade .16s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:26px}
+.card>p:last-child{margin-bottom:0}
+
+.offline{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;background:rgba(255,181,46,.14);
+  color:#ffd083;font-weight:600;font-size:14px;border-bottom:1px solid rgba(255,181,46,.35)}
+
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,13,.72);animation:fade .15s ease}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line2);
+  border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--shadow)}
+.sheet.small{max-width:420px}
+.sheet.small h2{font-size:17px;margin-bottom:8px}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sheethead h2{font-size:18px}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:10px 12px 10px 18px;border-radius:14px;
+  background:#1d2b3d;border:1px solid var(--line2);box-shadow:var(--shadow);font-weight:600;font-size:14px;animation:fade .2s ease}
+.toast button{min-height:36px;padding:0 12px;border:0;border-radius:9px;background:rgba(111,208,255,.14);color:var(--b2);font-weight:800;cursor:pointer}
+
+/* Tablets and wider: navigation moves into the header. */
+@media (min-width:720px){
+  .tabs{position:static;height:auto;padding:0;background:none;border:0;gap:4px}
+  .tabs button{flex:none;flex-direction:row;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px}
+  .tabs svg{width:20px;height:20px}
+  .tabs button[aria-current=page]{background:rgba(252,103,25,.14)}
+  .tabs .pip{position:static;border:0;margin-left:-2px}
+  main{padding:24px 24px 48px}
+  .modal{align-items:center}
+  .sheet{border-radius:20px;padding-bottom:20px}
+  .toast{bottom:28px}
+  .card{padding:20px}
+}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1119">
+<title>RideToWoosh</title>
+<!--CSS-->
+</head>
+<body>
+<a href="#main" class="skip" data-i18n="skip"></a>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M7 8l10 8l-5 4l0 -16l5 4l-10 8" stroke="#0a0f17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="brandname">RideToWoosh</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Navigation" data-i18n-aria="nav.label"></nav>
+</header>
+
+<div class="offline" id="offline" role="status" aria-live="polite" hidden>
+  <span class="spinner" aria-hidden="true"></span><span data-i18n="offline"></span>
+</div>
+
+<main id="main">
+  <!-- Start: what happens right now -->
+  <section class="view" id="v-home" aria-labelledby="h-home">
+    <h1 class="sr" id="h-home" tabindex="-1" data-i18n="nav.home"></h1>
+    <button class="notice" id="updNotice" type="button" hidden></button>
+    <button class="notice warn" id="wifiNotice" type="button" hidden></button>
+    <div class="conns">
+      <article class="conn" id="cRide">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="conntext">
+          <h2 data-i18n="ride.title"></h2>
+          <p class="connstate" id="rideState"></p>
+          <p class="conndetail" id="rideDetail"></p>
+        </div>
+      </article>
+      <article class="conn" id="cHid">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="conntext">
+          <h2 data-i18n="hid.title"></h2>
+          <p class="connstate" id="hidState"></p>
+          <p class="conndetail" id="hidDetail"></p>
+        </div>
+      </article>
+    </div>
+
+    <section class="card" aria-labelledby="h-live">
+      <div class="cardhead">
+        <h2 id="h-live" data-i18n="live.title"></h2>
+        <p class="livekey" id="liveKey" aria-live="polite"></p>
+      </div>
+      <div class="cockpit" id="cockpit"></div>
+      <p class="muted center" data-i18n="live.hint"></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-log">
+      <div class="cardhead"><h2 id="h-log" data-i18n="log.title"></h2></div>
+      <ol class="log" id="log" aria-live="off"></ol>
+      <p class="muted" id="logEmpty" data-i18n="log.empty"></p>
+    </section>
+  </section>
+
+  <!-- Keys: what each button types -->
+  <section class="view" id="v-keys" aria-labelledby="h-keys" hidden>
+    <h1 id="h-keys" tabindex="-1" data-i18n="keys.title"></h1>
+    <p class="lead" data-i18n="keys.lead"></p>
+    <div class="presets">
+      <span class="muted" data-i18n="keys.presets"></span>
+      <button class="chip" type="button" data-preset="MyWhoosh">MyWhoosh</button>
+      <button class="chip" type="button" data-preset="Zwift">Zwift</button>
+    </div>
+    <div id="groups"></div>
+    <p class="muted foot" data-i18n="keys.layoutNote"></p>
+  </section>
+
+  <!-- Settings: everything you set once -->
+  <section class="view" id="v-settings" aria-labelledby="h-settings" hidden>
+    <h1 id="h-settings" tabindex="-1" data-i18n="nav.settings"></h1>
+    <div class="settings">
+
+      <section class="card" aria-labelledby="h-wifi">
+        <div class="cardhead"><h2 id="h-wifi" data-i18n="wifi.title"></h2><span class="badge" id="wifiBadge"></span></div>
+        <p id="wifiText"></p>
+        <p class="muted" id="wifiAp" hidden></p>
+        <div class="row">
+          <button class="btn primary" type="button" id="wifiSetup"></button>
+          <button class="btn" type="button" id="wifiForget" data-i18n="wifi.forget" hidden></button>
+        </div>
+        <details>
+          <summary data-i18n="wifi.apPassTitle"></summary>
+          <p class="muted" data-i18n="wifi.apPassHint"></p>
+          <form class="inline" id="apPassForm">
+            <label class="sr" for="apPass" data-i18n="wifi.apPassLabel"></label>
+            <input id="apPass" type="text" minlength="8" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            <button class="btn" type="submit" data-i18n="save"></button>
+          </form>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="h-upd">
+        <div class="cardhead"><h2 id="h-upd" data-i18n="upd.title"></h2><span class="badge" id="updBadge"></span></div>
+        <p id="updText"></p>
+        <div class="progress" id="updBar" hidden><span></span></div>
+        <details id="updNotesBox" hidden>
+          <summary data-i18n="upd.whatsNew"></summary>
+          <pre class="notes" id="updNotes"></pre>
+          <p><a id="updLink" target="_blank" rel="noopener" data-i18n="upd.onGithub"></a></p>
+        </details>
+        <div class="row">
+          <button class="btn primary" type="button" id="updInstall" hidden></button>
+          <button class="btn" type="button" id="updCheck" data-i18n="upd.check"></button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autoUpdate">
+          <span class="track" aria-hidden="true"></span>
+          <span><span data-i18n="upd.auto"></span><small data-i18n="upd.autoHint"></small></span>
+        </label>
+        <details>
+          <summary data-i18n="upd.manualTitle"></summary>
+          <p class="muted" data-i18n="upd.manualHint"></p>
+          <form class="inline" id="uploadForm">
+            <label class="sr" for="fwFile" data-i18n="upd.manualTitle"></label>
+            <input id="fwFile" type="file" accept=".bin" required>
+            <button class="btn" type="submit" data-i18n="upd.upload"></button>
+          </form>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="h-bt">
+        <div class="cardhead"><h2 id="h-bt" data-i18n="bt.title"></h2></div>
+        <dl class="facts">
+          <dt data-i18n="ride.title"></dt><dd id="btRide"></dd>
+          <dt data-i18n="hid.title"></dt><dd id="btHid"></dd>
+        </dl>
+        <div class="field">
+          <span class="label" id="l-mode" data-i18n="bt.mode"></span>
+          <div class="seg" role="group" aria-labelledby="l-mode" id="modeSeg">
+            <button type="button" data-hold="0" data-i18n="bt.tap"></button>
+            <button type="button" data-hold="1" data-i18n="bt.hold"></button>
+          </div>
+          <p class="muted" data-i18n="bt.modeHint"></p>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" id="btForget" data-i18n="bt.forget"></button>
+        </div>
+        <p class="muted" data-i18n="bt.forgetHint"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-dev">
+        <div class="cardhead"><h2 id="h-dev" data-i18n="dev.title"></h2></div>
+        <div class="field">
+          <span class="label" id="l-lang" data-i18n="dev.lang"></span>
+          <div class="seg" role="group" aria-labelledby="l-lang" id="langSeg">
+            <button type="button" data-lang="de">Deutsch</button>
+            <button type="button" data-lang="en">English</button>
+          </div>
+        </div>
+        <dl class="facts">
+          <dt data-i18n="dev.version"></dt><dd id="devFw"></dd>
+          <dt data-i18n="dev.address"></dt><dd id="devAddr"></dd>
+          <dt data-i18n="dev.uptime"></dt><dd id="devUp"></dd>
+          <dt data-i18n="dev.heap"></dt><dd id="devHeap"></dd>
+        </dl>
+        <div class="row">
+          <button class="btn" type="button" id="restart" data-i18n="dev.restart"></button>
+          <a class="btn" id="devHelp" target="_blank" rel="noopener" data-i18n="dev.help"></a>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<!-- key picker -->
+<div class="modal" id="picker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" hidden>
+  <div class="sheet">
+    <div class="sheethead">
+      <h2 id="pkTitle"></h2>
+      <button class="iconbtn" type="button" data-close aria-label="Close" data-i18n-aria="close">✕</button>
+    </div>
+    <p class="muted" data-i18n="picker.hint"></p>
+    <button class="btn wide danger" type="button" id="pkClear" data-i18n="picker.clear"></button>
+    <h3 data-i18n="picker.special"></h3>
+    <div class="pkgrid wide" id="pkSpecial"></div>
+    <h3 data-i18n="picker.letters"></h3>
+    <div class="pkgrid" id="pkLetters"></div>
+    <h3 data-i18n="picker.numbers"></h3>
+    <div class="pkgrid" id="pkNumbers"></div>
+    <details>
+      <summary data-i18n="picker.more"></summary>
+      <div class="pkgrid" id="pkMore"></div>
+    </details>
+  </div>
+</div>
+
+<!-- Wi-Fi set-up assistant -->
+<div class="modal" id="wizard" role="dialog" aria-modal="true" aria-labelledby="wzTitle" hidden>
+  <div class="sheet">
+    <div class="sheethead">
+      <h2 id="wzTitle"></h2>
+      <button class="iconbtn" type="button" data-close aria-label="Close" data-i18n-aria="close">✕</button>
+    </div>
+    <ol class="steps" id="wzSteps" aria-hidden="true"><li></li><li></li><li></li></ol>
+    <div id="wzBody"></div>
+  </div>
+</div>
+
+<!-- yes/no question -->
+<div class="modal" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText" hidden>
+  <div class="sheet small">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText"></p>
+    <div class="row end">
+      <button class="btn" type="button" data-close data-i18n="cancel"></button>
+      <button class="btn primary" type="button" id="cfOk"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastAction" hidden></button>
+</div>
+
+<!--I18N-->
+<!--JS-->
+</body>
+</html>

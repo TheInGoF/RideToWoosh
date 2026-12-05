@@ -15,23 +15,18 @@ body:
     validations:
       required: true
   - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Shown in the web interface under Settings > Device.
+      placeholder: e.g. 2.0.0 (release) or "built myself from commit abc123"
+    validations:
+      required: true
+  - type: input
     id: board
     attributes:
       label: ESP32-S3 board
-      placeholder: e.g. ESP32-S3-DevKitC-1 N16R8 (16MB flash, 8MB OPI PSRAM)
-    validations:
-      required: true
-  - type: textarea
-    id: versions
-    attributes:
-      label: Versions
-      description: ESP32 Arduino core + each library version (NimBLE-Arduino, ESPAsyncWebServer, AsyncTCP, ESP32-NIMBLE-Keyboard)
-      placeholder: |
-        core: 3.0.x
-        NimBLE-Arduino: 2.2.x
-        ESPAsyncWebServer (ESP32Async): ...
-        AsyncTCP (ESP32Async): ...
-        ESP32-NIMBLE-Keyboard (Berg0162): ...
+      placeholder: e.g. ESP32-S3-DevKitC-1 N16R8
     validations:
       required: true
   - type: input

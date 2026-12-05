@@ -1,20 +1,17 @@
 # macOS
 .DS_Store
-* 2.*
-* 2
 
-# Arduino / ESP32 build output
+# Build output
+.pio/
 build/
-*.bin
+dist/
 *.elf
 *.map
 
-# PlatformIO
-.pio/
-
-# Editor / IDE
+# Editors
 .vscode/
 .idea/
 
-# AI assistant configs
-.claude/
+# Tools
+node_modules/
+__pycache__/

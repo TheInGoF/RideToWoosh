@@ -1,4 +1,4 @@
-<!-- Thanks for contributing! Keep PRs focused. -->
+<!-- Thanks for contributing! Keep pull requests focused. -->
 
 ## What & why
 
@@ -7,13 +7,12 @@
 ## Tested on
 
 - Board:
-- Core / library versions:
-- End device + app:
+- Training device + app:
 
 ## Checklist
 
-- [ ] Builds in Arduino IDE (ESP32-S3, core 3.x)
+- [ ] `test/run.sh` passes and `pio run` builds
 - [ ] Tested on real hardware (or marked as untested)
-- [ ] No second BLE/Bluedroid keyboard library pulled in
-- [ ] UI strings added to **both** `en.json` and `de.json` (if applicable)
-- [ ] No vendor/AI attribution added to commits or docs
+- [ ] Web interface: texts in **both** `en.json` and `de.json`, `tools/embed_web.py` run
+- [ ] Line added to `CHANGELOG.md` (if users notice the change)
+- [ ] Commits carry only the author's name, no tool or vendor attribution

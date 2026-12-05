@@ -13,7 +13,8 @@
 
 *Turn your **Zwift Ride** handlebar controller into a freely configurable Bluetooth
 keyboard — for MyWhoosh, Zwift, Rouvy and anything else that takes a keyboard, on
-PC, Mac, iPad or Apple TV. No subscription, no PC helper script.*
+PC, Mac, iPad or Apple TV. No subscription, no PC helper script. Set up from your phone;
+the stick updates itself over Wi-Fi.*
 
 > Personal hobby project. Provided as-is, with no warranties or support guarantees.
 
@@ -21,242 +22,236 @@ PC, Mac, iPad or Apple TV. No subscription, no PC helper script.*
 > Ride" and "MyWhoosh" are named only descriptively. No brand logos, fonts or assets
 > are used.
 
-## Quickstart (TL;DR)
+## Contents
 
-1. **Buy** an ESP32-S3 board with PSRAM (~€10 — see [Hardware](#hardware)). No wiring, no soldering.
-2. **Arduino IDE:** install the ESP32 board package + 4 libraries (see [Build & flash](#build--flash-arduino-ide)).
-3. Put all files in one folder named `RideToWooshHID/` and **Upload**.
-4. On your iPad / PC / Apple TV, **pair `RideToWooshHID`** as a Bluetooth keyboard.
-5. **Turn on the Ride** — it connects automatically.
-6. Join the Wi-Fi `RideToWooshHID` (password `ridetowoosh`, **stand close** — see [security](#wi-fi-security)), open `http://192.168.4.1`, map your keys, **Save**.
+[What it does](#what-it-does) · [What you need](#what-you-need) · [Get started](#get-started) ·
+[Web interface](#web-interface) · [Wi-Fi and updates](#wi-fi-and-updates) ·
+[Build it yourself](#build-it-yourself) · [Troubleshooting](#troubleshooting) ·
+[For developers](#for-developers)
 
-## What is it for?
+## What it does
 
-The Zwift Ride controller speaks a proprietary Bluetooth protocol that only a few
-apps understand. RideToWooshHID reads its buttons and re-emits them as ordinary
-keystrokes, so **any** training app with keyboard shortcuts can use the shifters,
-D-pad and buttons — fully remappable.
+The Zwift Ride controller speaks a Bluetooth protocol that only a few apps understand.
+RideToWooshHID reads its buttons and types them as ordinary keys, so **any** training
+app with keyboard shortcuts can use the shifters, D-pad, buttons and steering levers.
 
-**Why this**
+- No subscription, no helper app, nothing running on your PC.
+- **Wireless end to end**, also on Apple TV.
+- Every button is **freely assignable**; presets for MyWhoosh and Zwift.
+- Set up from your phone: the stick has a **web interface** (English and German).
+- The stick joins **your Wi-Fi** and **updates itself** from this repository's releases.
 
-- No subscription, no companion PC app, nothing running in the background.
-- Works **wireless end-to-end**, including **Apple TV** where a USB keyboard is awkward.
-- Fully **remappable** with one-tap **MyWhoosh / Zwift presets**, configured from any phone.
-- Standalone: the mapping lives on the device, not in a cloud account.
+## What you need
 
-## Hardware
+- An **ESP32-S3 board** with at least 4 MB flash, for example an ESP32-S3-DevKitC-1
+  (any N8/N16 variant) or one of its clones. About €8–15.
+- A USB-C cable and any USB power source (a power bank on the bike works).
 
-- **Board:** any **ESP32-S3 dev board with PSRAM**. A known-good pick is an
-  **ESP32-S3-DevKitC-1 (N16R8)** — 16 MB flash, 8 MB **OPI** PSRAM. Cheaper N8R2
-  variants and most "ESP32-S3 DevKitC" clones also work; just match the PSRAM type
-  in the Tools menu (**OPI** for R8, **QSPI** for R2 — check your board's listing).
-- **No wiring or soldering.** It's a USB-powered BLE bridge — there is nothing to
-  connect to the GPIOs. Power it from any USB port or a USB power bank on the bike.
-- **Cost:** roughly **€8–15** for the board + a USB-C cable. That's the whole BOM.
-- A plain ESP32 (not -S3) is **not** recommended — the dual BLE role + WiFi AP needs
-  the S3's headroom and PSRAM.
+There is nothing to wire or solder. A plain ESP32 (without "-S3") is not supported.
 
-> **Protocol-fragility note (read before buying):** the button decoding relies on the
-> Zwift Ride's current BLE protocol. A future Ride firmware update (pushed via the
-> Zwift app) could change it and break decoding. Keeping the Ride away from the Zwift
-> app avoids both the connection conflict and such updates.
+> The button decoding relies on the Zwift Ride's current Bluetooth protocol. A future
+> Ride firmware update (installed through the Zwift app) could change it.
 
-### Compatibility
-
-`✓` confirmed · `~` expected to work (reports welcome) · default mapping shown.
-
-| App | Default shifting | Status |
+| Training app | Keys | Status |
 |---|---|---|
-| MyWhoosh | `I` / `K` | ✓ |
-| Zwift | arrow keys (preset) | ~ |
-| Rouvy | remap as needed | ~ |
+| MyWhoosh | `I` / `K` shift (default) | works |
+| Zwift | arrow keys (preset) | expected to work, reports welcome |
+| Rouvy and others | assign as needed | expected to work, reports welcome |
 
-| End device | Pairs as BLE keyboard? |
-|---|---|
-| Windows / macOS | ~ |
-| iPad / iPhone (iPadOS/iOS) | ~ |
-| Apple TV (tvOS) | ~ |
-| Android | ~ |
+## Get started
 
-## Build & flash (Arduino IDE)
+### 1. Flash the firmware (once, over USB)
 
-**Board package:** install *"esp32 by Espressif"* via the Boards Manager (**core 3.x**
-recommended).
+1. Download `RideToWooshHID-<version>-factory.bin` from the
+   [latest release](https://github.com/TheInGoF/RideToWoosh/releases/latest).
+2. Connect the board over USB and write the file to address `0x0`:
+   - in the browser (Chrome or Edge) with the
+     [ESP web flasher](https://espressif.github.io/esptool-js/): *Connect*, set
+     *Flash Address* `0x0`, choose the file, *Program*; or
+   - on the command line: `esptool.py --chip esp32s3 write_flash 0x0 RideToWooshHID-<version>-factory.bin`
+3. Press the board's reset button.
 
-**Libraries:**
+Later versions install over Wi-Fi. You can also [build it yourself](#build-it-yourself).
 
-| Library | Source / fork | Version | Install |
-|---|---|---|---|
-| NimBLE-Arduino | h2zero | **≥ 2.1.0** | Library Manager |
-| ESPAsyncWebServer | **ESP32Async** | latest tested | Library Manager |
-| AsyncTCP | **ESP32Async** | latest tested | Library Manager |
-| ESP32-NIMBLE-Keyboard | Berg0162 | NimBLE-2.x build | **ZIP** → *Sketch → Include Library → Add .ZIP Library* |
+### 2. Set up Wi-Fi
 
-> Pin the versions that compile for you. The `ESPAsyncWebServer`/`AsyncTCP` ecosystem
-> is fork-fragmented — use the **ESP32Async** fork, not older T-vK/me-no-dev ones.
-> Only **one** BLE-keyboard library may be included and it must use NimBLE, otherwise
-> it collides with `NimBLE-Arduino`. The older `T-vK/ESP32-BLE-Keyboard` is **not**
-> NimBLE-2.x compatible.
+1. On your phone, join the Wi-Fi **`RideToWooshHID`** (password `ridetowoosh`).
+2. The set-up page opens by itself. If not, open `http://192.168.4.1`.
+3. Choose your home network and enter its password.
+4. From now on the stick is at **`http://ridetowoosh.local`** in your network.
 
-**Board settings** (Tools menu):
+You can skip this step; everything except updates also works through the stick's own
+access point. If your Wi-Fi is not reachable, the stick opens its access point again
+after about 20 seconds, so you can always get in.
 
-- Board: **ESP32S3 Dev Module**
-- PSRAM: **OPI PSRAM** (or **QSPI** — match your board)
-- Partition Scheme: **any** — the bundled `partitions.csv` overrides it automatically
-- USB CDC On Boot: **Enabled** (Serial Monitor over USB)
+### 3. Connect
 
-**Flash:**
+1. **Training device:** in the Bluetooth settings of your tablet, PC or Apple TV, pair
+   **`RideToWooshHID`**. It appears as a keyboard and reconnects by itself later.
+2. **Handlebar:** turn on the Zwift Ride. If it is connected to the Zwift app, disconnect
+   it there first. The stick finds it by itself.
 
-1. Put all files in **one** folder named exactly like the sketch: `RideToWooshHID/`.
-   (Arduino does not compile files in nested sub-folders.)
-2. Connect the S3 over USB, pick the port, **Upload**.
-3. Open the Serial Monitor (115200 baud). You should see (log messages are in German):
+The start page shows both connections. Press a button on the handlebar: it lights up
+on the page, and your training app receives the key.
 
-   ```text
-   === RideToWooshHID 1.0.0 startet ===
-   [HID] Tastatur-Advertising aktiv ...
-   [BLE] Scanne nach 'Zwift Ride'...
-   [WiFi] AP 'RideToWooshHID' (TX gedrosselt) — http://192.168.4.1
-   ```
-
-### PlatformIO (alternative to the Arduino IDE)
-
-A `platformio.ini` is included and works on the flat layout (no `src/` move needed).
-It pins the libraries and uses the bundled `partitions.csv` automatically:
-
-```bash
-pio run            # build
-pio run -t upload  # flash (auto-detects the port)
-pio device monitor # serial @115200
-```
-
-The config targets an `esp32-s3-devkitc-1` without PSRAM (boots on any S3). To use a
-board's PSRAM, see the commented `BOARD_HAS_PSRAM` / `memory_type` lines in
-`platformio.ini`.
-
-## Usage
-
-> **Recommended order:** first verify the mapping (open only the web UI, press the
-> Ride, watch the right buttons light up), **then** pair the keyboard to your end
-> device. That way you confirm decoding before anything types.
-
-1. **Pair the keyboard:** on your end device, open Bluetooth settings and pair
-   `RideToWooshHID` like any keyboard. Once — it reconnects automatically.
-2. **Turn on the Ride:** the ESP finds it, performs the `RideOn` handshake and
-   subscribes to the buttons. Serial: `[BLE] Ride aktiv`.
-3. **Configure:** join the Wi-Fi `RideToWooshHID` (password `ridetowoosh`) and open
-   `http://192.168.4.1`.
-
-### Web interface
-
-Tile-based navigation (no hamburger menus), bilingual **EN / DE**:
-
-- **Dashboard** — a live map of the Zwift Ride cockpit: whatever you press lights up
-  (D-pad, A/B/Y/Z, shift paddles, orange brake/steer levers + aux), plus the key it
-  sends and connection status. Before everything is connected it shows a short
-  **get-started checklist**.
-- **Key Mapping** — tap a button's key-cap to assign a key from an on-screen
-  **picker** (works on phones with no keyboard), or press a key on a connected
-  keyboard. One-tap **presets** for MyWhoosh / Zwift, duplicate-key warnings, and an
-  **unsaved-changes** indicator; **Save** writes it permanently to the device.
-- **History** — a rolling log of the last 50 button presses (time · button → key).
-- **Devices** — connected input (Ride, name + address) and output (host address).
-- **Settings** — language switch (stored only in your browser) and project info.
-
-> Headless check: `GET http://192.168.4.1/status` returns JSON (firmware,
-> connection state, device addresses, IP, uptime, free heap).
-
-## Screenshots
+## Web interface
 
 <p align="center">
-  <img src="images/screenshot-home.png" alt="Home with live controller cockpit map" width="180">
-  <img src="images/screenshot-mapping.png" alt="Key mapping with on-screen keycaps and presets" width="180">
-  <img src="images/screenshot-picker.png" alt="On-screen key picker (works on phones)" width="180">
-  <img src="images/screenshot-devices.png" alt="Connected devices" width="180">
+  <img src="images/screenshot-home.png" alt="Start: connections, live handlebar, history" width="200">
+  <img src="images/screenshot-keys.png" alt="Keys: one key per button" width="200">
+  <img src="images/screenshot-picker.png" alt="Key picker" width="200">
+  <img src="images/screenshot-settings.png" alt="Settings: Wi-Fi, update, Bluetooth, device" width="200">
 </p>
 
-*Home (live controller map) · key mapping · on-screen key picker · devices — bilingual (EN/DE), shown in English.*
+- **Home** – both connections at a glance, the live handlebar (pressed buttons light
+  up), the key that is being sent, and the last 50 presses.
+- **Keys** – tap a field and choose the key. Works on a phone; a connected keyboard
+  works too (press the key you want). Presets for MyWhoosh and Zwift. Every change is
+  saved at once, with **Undo**.
+- **Settings** – Wi-Fi, firmware update, Bluetooth pairing, tap or hold, language,
+  device information, restart.
 
-## Storage & stability
+**Tap or hold:** by default each press is one short keystroke (good for shifting).
+With *Hold*, the key stays down as long as you press the button (good for steering).
 
-The persistent key mapping lives in its **own dedicated NVS partition (`cfg`)**,
-separated from the system NVS where the BLE stack writes bonding keys and Wi-Fi
-stores PHY calibration. This isolation prevents write races and means a full or
-fragmented system NVS can never corrupt your mapping. If `partitions.csv` is not
-flashed, the firmware falls back cleanly to the default NVS. In-RAM state is
-mutex-guarded; the mapping is committed to flash only on **Save**.
+**Keyboard layout:** keys are sent as from a US keyboard. If your training device is
+set to another layout, some keys differ (German: Y and Z are swapped).
 
-## Wi-Fi security
+**Switching the training device:** *Settings → Delete pairing*, then remove
+`RideToWooshHID` on the old device and pair it on the new one.
 
-The config AP serves a local page (key remapping) only, holds no personal data, and
-never touches the internet. Two deliberate choices form the threat model:
+`GET /status` returns the current state as JSON (version, connections, Wi-Fi, uptime,
+free memory) for scripts.
 
-- **Shared, public password (`ridetowoosh`).** It's in this repo, so it's not a
-  secret — it only satisfies WPA2's requirement for a key. For a private link, set
-  your own `AP_PASS` in the sketch before flashing (8–63 ASCII chars).
-- **Reduced TX power.** The AP runs at low power so it's only visible within ~10–15 m
-  (environment-dependent) — **proximity is the actual access control**. If you can't
-  see the Wi-Fi, stand next to the bike; to extend range, raise `AP_TX_POWER`. This
-  affects WiFi only, not the BLE link to the Ride or your end device.
+## Wi-Fi and updates
 
-The web UI is plain HTTP on purpose — acceptable for a local, data-free config AP.
-A WPA2/WPA3-transition variant is prepared (commented) in `setup()` for Arduino core 3.x.
+When you open the web interface, the stick asks GitHub whether this repository has a
+newer release. If so, the page shows the version and its release notes, and you install
+it with one tap. With *Install updates automatically* the stick also checks once a day
+and installs by itself, but only while the handlebar is not connected.
 
-## Protocol notes
+An update cannot brick the stick:
 
-Button mapping is based on the public reverse-engineering work of **MAKINOLO**
-(proto2, message ID `0x23`):
+- The new firmware is written to a second slot; the running one stays untouched.
+- Size and SHA-256 checksum are compared with what GitHub announced, and the image is
+  verified, before the stick switches slots.
+- If the download breaks off, nothing changes.
+- If a new firmware does not start properly, the bootloader returns to the previous one.
 
-- **Inverted logic:** the Ride reports a pressed button as bit **0**, not 1. The
-  firmware inverts this (`~raw & allBits`). If every button shows as permanently
-  pressed and *clears* on press, flip `~raw` to `raw` in `onRideNotify()`.
-- **Characteristic selection:** the Ride's UUIDs are proprietary; the firmware
-  auto-picks the first **notify** characteristic for button data and the first
-  **write** one for the `RideOn` handshake — see `findZwiftChars()`.
+If the automatic way ever fails, *Settings → Upload a firmware file by hand* takes
+`firmware-esp32s3.bin` from the release page.
+
+**Security in short:** the web interface has no login. Everyone in your Wi-Fi can open
+it, as with most home devices. Do not expose it to the internet. The access point's
+default password is public; change it in the settings if you use the access point
+regularly. Pages from other websites cannot control the stick through your browser.
+
+## Build it yourself
+
+### PlatformIO (used for the releases)
+
+```bash
+pio run              # build
+pio run -t upload    # flash over USB
+pio device monitor   # serial log, 115200 baud
+```
+
+Library versions are pinned in `platformio.ini`.
+
+### Arduino IDE
+
+1. Install the board package **esp32 by Espressif**.
+2. Install the libraries: **NimBLE-Arduino** (h2zero, 2.x), **ESPAsyncWebServer** and
+   **AsyncTCP** (both by *ESP32Async*), **ArduinoJson** (7.x) from the Library Manager,
+   and [ESP32-NIMBLE-Keyboard](https://github.com/Berg0162/ESP32-NIMBLE-Keyboard)
+   (Berg0162) as a ZIP (*Sketch → Include Library → Add .ZIP Library*).
+3. Open `RideToWooshHID/RideToWooshHID.ino`.
+4. Tools menu: Board **ESP32S3 Dev Module**, USB CDC On Boot **Enabled**. The partition
+   scheme does not matter: the `partitions.csv` next to the sketch is used.
+5. Upload.
+
+Only one Bluetooth keyboard library may be installed, and it must be the NimBLE one
+(the older `ESP32-BLE-Keyboard` collides with NimBLE-Arduino).
+
+### Coming from version 1.0.0
+
+Version 2 uses a new flash layout (two firmware slots for updates). Flash it **once
+over USB** as described above; a 1.0.0 stick cannot update itself. Your key mapping
+has to be set again afterwards.
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
+| Symptom | Likely cause | What to do |
 |---|---|---|
-| Can't see the `RideToWooshHID` Wi-Fi | TX power is intentionally low | Stand next to the bike; or raise `AP_TX_POWER` |
-| "Ride connected" never lights | Ride still bonded to the Zwift app | Close Zwift / disconnect BT there so the Ride is free |
-| Connected, but no buttons arrive | Wrong notify characteristic (firmware variant) | Dump characteristics on serial, pick the right one in `findZwiftChars()` |
-| All buttons show permanently pressed | Inverted-logic variant | Change `~raw` to `raw` in `onRideNotify()` |
-| Keyboard types twice | `write()` press+release vs app expecting hold | Switch to `press()`/`release()` edge logic |
-| Won't boot / crashes | Wrong PSRAM setting or 2nd BLE lib compiled in | Match OPI/QSPI; ensure no Bluedroid BLE lib |
-| Mapping lost after reboot | `cfg` partition missing, or you didn't Save | Flash with `partitions.csv` present; press **Save** |
+| Wi-Fi `RideToWooshHID` not visible | The stick is in your home Wi-Fi | Open `http://ridetowoosh.local`. The access point only runs without Wi-Fi |
+| `ridetowoosh.local` does not open | The device does not resolve `.local` names (some Android versions) | Use the IP address (shown in *Settings → Device*, or in your router) |
+| Handlebar stays on "Searching" | The Ride is connected to the Zwift app | Close Zwift or disconnect it there |
+| Handlebar connects, no buttons arrive | Unknown Ride firmware variant | Open an issue with the serial log (it lists what was found) |
+| Training device does not connect after switching | Old pairing | *Settings → Delete pairing*, remove the device on both sides, pair again |
+| A key arrives as another character | Keyboard layout of the training device | Assign the key that produces the wanted character on a US layout |
+| Shifting repeats | *Hold* is on | *Settings → Key press → Tap* |
+| Update: "GitHub cannot be reached" | No internet in that Wi-Fi, or outdated certificates | Check the Wi-Fi; otherwise upload the firmware file by hand |
+| Update: "old flash layout" | The stick was flashed with version 1 | Flash once over USB |
 
-## Files
+## For developers
 
-- `RideToWooshHID.ino` — firmware (BLE-Central + HID + web server / WebSocket)
-- `webui.h` — embedded web interface (tiles, live view, mapping, key picker, history, devices)
-- `i18n.h` — language files (`/i18n/en.json` default + `/i18n/de.json`), served from PROGMEM
-- `partitions.csv` — partition layout with the dedicated `cfg` NVS partition
-- `images/` — logo, social preview, UI screenshots
+```text
+RideToWooshHID/            the sketch (opens in the Arduino IDE)
+  RideToWooshHID.ino       setup() and loop()
+  partitions.csv           flash layout: two firmware slots + own config storage
+  src/
+    app.cpp                main loop: owns all state
+    config.h               version, names
+    input/                 buttons, Ride protocol, Bluetooth link to the Ride
+    output/                key codes, Bluetooth keyboard
+    storage/               key mapping and settings in flash
+    net/                   Wi-Fi, access point, name in the network
+    web/                   web server, WebSocket protocol, embedded page
+    update/                update from GitHub, version compare, root certificates
+web/                       the web interface as normal files (HTML, CSS, JS, texts)
+tools/                     build helpers, test server, screenshots
+test/                      tests that run on a PC
+```
+
+**Web interface without a stick:** `python3 tools/dev_server.py` serves `web/` with
+made-up data at `http://localhost:8080`. After changing `web/`, run
+`python3 tools/embed_web.py` (PlatformIO does this by itself) so the firmware contains
+the new page.
+
+**Tests:** `test/run.sh` checks the protocol decoder, key names and version compare on
+a PC (needs g++).
+
+**How it works inside:** the main loop owns all state. The Bluetooth, web server and
+update tasks only send it messages through queues, so nothing is shared between tasks.
+Button changes travel through their own queue and are turned into keys first.
+
+**Protocol:** the Ride sends message `0x23` with a protobuf button map in which a
+pressed button is a **0** bit, plus the analog levers (−100…100). The layout follows
+the public reverse engineering by MAKINOLO. See `src/input/ride_protocol.h`.
+
+**Releases:** raise `FW_VERSION` in `src/config.h`, add the section to `CHANGELOG.md`,
+then start the *Release* workflow by hand. It builds, tags `v<version>` and attaches
+the firmware files.
 
 ## Contributing
 
-Issues and PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) (how to add a UI
-language, add a key token, and what to include in a bug report). Adding a language is
-just a new block in `i18n.h` + a button in `webui.h`.
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-GNU General Public License v3.0 — see [LICENSE](LICENSE). Open source, and it must
-stay open source: derivatives must remain under the GPL.
+GNU General Public License v3.0, see [LICENSE](LICENSE). Derivatives must stay under
+the GPL.
 
 ## Acknowledgements
 
-Built on the open-source community that reverse-engineered the Zwift Ride / Zwift Play
-BLE protocol:
+- **MAKINOLO** – public reverse engineering of the Zwift Ride protocol, the basis of
+  the button mapping.
+- The wider **Zwift Play/Ride reverse-engineering projects** that documented services,
+  characteristics and button bits.
+- **Berg0162** – the NimBLE-2.x keyboard library `ESP32-NIMBLE-Keyboard`.
+- **h2zero** (NimBLE-Arduino), **ESP32Async** (web server), **Benoît Blanchon** (ArduinoJson).
 
-- **MAKINOLO** — public reverse engineering (proto2, message ID `0x23`) the entire
-  button mapping is based on.
-- The wider **Zwift Play/Ride reverse-engineering projects** that documented the
-  bindings, characteristics and button bits.
-- **Berg0162** — the NimBLE-2.x-compatible `ESP32-NIMBLE-Keyboard` library.
-
-If your project helped and isn't listed, please open an issue — credit gladly added.
+If your project helped and is not listed, please open an issue.
 
 ## On LLM use
 

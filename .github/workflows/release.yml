@@ -1,0 +1,64 @@
+# Builds the firmware and publishes it as a GitHub release.
+#
+# Started by hand only (Actions > Release > Run workflow). The version comes
+# from RideToWooshHID/src/config.h, the notes from CHANGELOG.md. The release
+# gets the tag v<version>; the sticks find the new firmware through it.
+name: Release
+
+on:
+  workflow_dispatch:
+
+# Never two release builds at the same time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^#define FW_VERSION *"\(.*\)"/\1/p' RideToWooshHID/src/config.h)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists. Raise FW_VERSION first."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
+
+      - name: Tests and embedded web UI
+        run: |
+          test/run.sh
+          python3 tools/embed_web.py --check
+
+      - name: Build
+        run: |
+          pip install platformio==6.2.0
+          tools/make_release.sh
+
+      - name: Publish
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" dist/*.bin \
+            --target "$GITHUB_SHA" \
+            --title "RideToWooshHID ${{ steps.version.outputs.version }}" \
+            --notes-file dist/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
