@@ -57,39 +57,39 @@ void onNotFound(AsyncWebServerRequest* request) {
   request->send(404, "text/plain", "Not found");
 }
 
-// Manual firmware upload. Only one upload runs at a time (the updater
-// refuses a second one), so one flag for its outcome is enough.
-bool uploadFailed = false;
-bool uploadActive = false;
+// Manual firmware upload. One upload at a time: `uploader` is the request
+// that owns it; pieces of any other request are ignored. All of this runs in
+// the web server task.
+AsyncWebServerRequest* uploader = nullptr;
 
 void onUploadDone(AsyncWebServerRequest* request) {
-  bool ok = !uploadFailed && updater::status().state == updater::State::Done;
+  bool ok = request->_tempObject != nullptr;       // set when the upload was accepted
   request->send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Update failed");
 }
 
 // Receives the firmware file piece by piece.
 void onUploadData(AsyncWebServerRequest* request, const String&, size_t index,
                   uint8_t* data, size_t len, bool final) {
-  if (index == 0) {
-    bool allowed = sameOrigin(request) && request->hasHeader("X-Requested-With");
-    uploadFailed = !(allowed && updater::uploadBegin());
-    uploadActive = !uploadFailed;
+  if (index == 0 && !uploader && sameOrigin(request) &&
+      request->hasHeader("X-Requested-With") && updater::uploadBegin()) {
+    uploader = request;
     // A browser that goes away mid-upload must not block later updates.
-    if (uploadActive) request->onDisconnect([]() {
-      if (uploadActive) updater::uploadAbort();
-      uploadActive = false;
+    request->onDisconnect([request]() {
+      if (uploader != request) return;
+      updater::uploadAbort();
+      uploader = nullptr;
     });
   }
-  if (uploadFailed) return;
+  if (request != uploader) return;
   if (len && !updater::uploadWrite(data, len)) {
     updater::uploadAbort();
-    uploadActive = false;
-    uploadFailed = true;
+    uploader = nullptr;
     return;
   }
   if (final) {
-    uploadFailed = !updater::uploadEnd();
-    uploadActive = false;
+    uploader = nullptr;
+    // The server frees _tempObject with the request; here it is only a mark.
+    if (updater::uploadEnd()) request->_tempObject = malloc(1);
   }
 }
 

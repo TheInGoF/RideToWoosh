@@ -8,6 +8,7 @@
 
 #include "../config.h"
 #include "../storage/config_store.h"
+#include "../util/utf8.h"
 
 namespace wifi {
 namespace {
@@ -23,6 +24,9 @@ Info      state;
 bool      changed = true;
 bool      attempting = false;
 bool      userAttempt = false;     // started from the web UI: show the result
+bool      startNow = false;        // begin an attempt in the next tick()
+Fail      lastFail = Fail::None;
+uint32_t  reconnectAt = 0;         // retry inside the running attempt, 0 = none
 bool      mdnsUp = false;
 uint32_t  attemptStart = 0;
 uint32_t  nextTry = 0;
@@ -92,6 +96,9 @@ void startAttempt(uint32_t now) {
   WiFi.disconnect();
   WiFi.begin(cfg.ssid, cfg.pass[0] ? cfg.pass : nullptr);
   attempting = true;
+  startNow = false;
+  lastFail = Fail::None;
+  reconnectAt = 0;
   attemptStart = now;
   evGotIp = false;
   evLostReason = 0;
@@ -138,7 +145,7 @@ void finishScan(int count) {
     int best = -1;
     for (int i = 0; i < count; i++) {
       String ssid = WiFi.SSID(i);
-      if (ssid.isEmpty()) continue;
+      if (ssid.isEmpty() || !utf8::valid(ssid.c_str())) continue;
       bool listed = false;
       for (JsonObject n : list) listed |= ssid == n["ssid"].as<const char*>();
       if (!listed && (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best))) best = i;
@@ -165,7 +172,7 @@ void begin() {
   WiFi.setAutoReconnect(false);    // reconnecting is handled in tick()
   if (hasCredentials()) {
     WiFi.mode(WIFI_STA);
-    startAttempt(millis());
+    startNow = true;
   } else {
     startAp();
   }
@@ -182,14 +189,28 @@ void tick(uint32_t now) {
     if (state.sta == Sta::Connected) {         // link lost: try again at once
       state.sta = Sta::Connecting;
       state.ip[0] = 0;
-      nextTry = now;
+      startNow = true;
       changed = true;
       Serial.printf("[wifi] connection lost (%d)\n", reason);
     } else if (attempting) {
-      attemptFailed(now, classify(reason));
+      // One refusal can be a hiccup of the router. Give up early only when
+      // the same clear reason comes twice; otherwise retry until the timeout.
+      Fail why = classify(reason);
+      bool repeated = why != Fail::Other && why == lastFail;
+      lastFail = why;
+      if (repeated) attemptFailed(now, why);
+      else reconnectAt = (now + 500) | 1;
     }
   }
-  if (attempting && now - attemptStart > ATTEMPT_TIMEOUT_MS) attemptFailed(now, Fail::Other);
+  if (attempting && reconnectAt && (int32_t)(now - reconnectAt) >= 0) {
+    reconnectAt = 0;
+    const store::Settings& cfg = store::settings();
+    WiFi.begin(cfg.ssid, cfg.pass[0] ? cfg.pass : nullptr);
+  }
+  if (attempting && (int32_t)(now - attemptStart) > (int32_t)ATTEMPT_TIMEOUT_MS) {
+    attemptFailed(now, lastFail == Fail::None ? Fail::Other : lastFail);
+  }
+  if (startNow && hasCredentials() && !attempting) startAttempt(now);
 
   if (scanning) {
     int n = WiFi.scanComplete();
@@ -231,12 +252,17 @@ bool takeChanged() {
 
 void applyCredentials() {
   userAttempt = true;
+  attempting = false;
   if (scanning) { WiFi.scanDelete(); scanning = false; }
-  startAttempt(millis());
+  startNow = true;                 // tick() starts it, with its own clock
+  state.sta = Sta::Connecting;
+  state.fail = Fail::None;
+  changed = true;
 }
 
 void forget() {
   attempting = false;
+  startNow = false;
   userAttempt = false;
   WiFi.disconnect(false, true);
   state.sta = Sta::None;

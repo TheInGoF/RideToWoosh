@@ -27,6 +27,13 @@ const char* key(size_t button);
 // moment later (see tick), so a burst of changes costs a single write.
 bool setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]);
 
+// Update bookkeeping. rememberUpdate() notes the version the stick is about
+// to boot into. If a different version is running at the next start, that
+// update did not survive (the bootloader rolled it back), and failedUpdate()
+// names it until a newer attempt replaces it.
+void rememberUpdate(const char* version);
+const char* failedUpdate();
+
 void tick(uint32_t now);
 void flush();                // write a pending mapping now (before a restart)
 

@@ -6,5 +6,5 @@ SRC=RideToWooshHID/src
 OUT="${TMPDIR:-/tmp}/ridetowoosh-tests"
 g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -g \
   test/test_main.cpp "$SRC/input/buttons.cpp" "$SRC/input/ride_protocol.cpp" \
-  "$SRC/output/keymap.cpp" "$SRC/update/version.cpp" -o "$OUT"
+  "$SRC/output/keymap.cpp" "$SRC/update/version.cpp" "$SRC/util/utf8.cpp" -o "$OUT"
 "$OUT"

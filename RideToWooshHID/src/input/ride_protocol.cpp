@@ -110,8 +110,12 @@ bool decodeKeypad(const uint8_t* data, size_t len, uint32_t& pressed) {
 }
 
 int decodeBattery(const uint8_t* data, size_t len) {
-  if (!data || len < 2 || data[0] != MSG_BATTERY || data[1] > 100) return -1;
-  return data[1];
+  if (!data || len < 3 || data[0] != MSG_BATTERY) return -1;
+  // The level is the first varint field of the message.
+  Reader r{data + 1, data + len};
+  uint64_t tag, level;
+  if (!r.varint(tag) || (tag & 7) != 0 || !r.varint(level) || level > 100) return -1;
+  return (int)level;
 }
 
 }  // namespace ride

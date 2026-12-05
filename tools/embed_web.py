@@ -14,6 +14,7 @@ in the repository so the Arduino IDE can build without this step.
 """
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -53,14 +54,29 @@ def build_header() -> str:
     )
 
 
+def embedded_page() -> str:
+    """Returns the page stored in the header, or "" if there is none."""
+    if not HEADER.exists():
+        return ""
+    array = HEADER.read_text().split("{", 1)[-1]
+    data = bytes(int(b, 16) for b in re.findall(r"0x([0-9a-f]{2})", array))
+    try:
+        return gzip.decompress(data).decode("utf-8")
+    except (OSError, EOFError, UnicodeDecodeError):
+        return ""
+
+
 def main():
-    header = build_header()
+    # Compare the page itself, not the compressed bytes: gzip output differs
+    # between machines.
+    current = embedded_page() == build_page()
     if "--check" in sys.argv:
-        if not HEADER.exists() or HEADER.read_text() != header:
+        if not current:
             sys.exit("web_assets.h is out of date - run: python3 tools/embed_web.py")
         print("web_assets.h is up to date")
         return
-    if not HEADER.exists() or HEADER.read_text() != header:
+    header = HEADER.read_text() if current else build_header()
+    if not current:
         HEADER.write_text(header)
     size = header.split("INDEX_HTML_GZ_LEN = ")[1].split(";")[0]
     print(f"web UI embedded: {size} bytes (gzip)")

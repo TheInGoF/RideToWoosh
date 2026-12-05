@@ -14,7 +14,7 @@
     step = next;
     clearTimeout(timer);
     ({ welcome, net, pass, wait, done, fail })[next]();
-    const focus = $("wzBody").querySelector("input,[autofocus]");
+    const focus = $("wzBody").querySelector("input");
     if (focus) focus.focus();
   }
 

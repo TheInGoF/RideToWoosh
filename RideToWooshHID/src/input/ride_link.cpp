@@ -82,6 +82,8 @@ class ScanCallbacks : public NimBLEScanCallbacks {
   }
 };
 
+// The queue keeps the order of quick presses; if it is ever full, the main
+// loop still catches up through pressedMask().
 void publish(uint32_t mask) {
   if (lastMask.exchange(mask) != mask) app::postButtons(mask);
 }
@@ -232,5 +234,7 @@ void begin() {
 }
 
 int battery() { return linkUp.load() ? batteryLevel.load() : -1; }
+
+uint32_t pressedMask() { return lastMask.load(); }
 
 }  // namespace ridelink

@@ -4,6 +4,8 @@
 #include <esp_partition.h>
 #include <nvs_flash.h>
 
+#include "../config.h"
+
 namespace store {
 namespace {
 
@@ -16,6 +18,7 @@ Preferences prefs;
 const char* partition = nullptr;           // nullptr = default NVS
 Settings    cfg;
 char        keys[buttons::COUNT][keymap::TOKEN_MAX];
+char        failedVersion[16] = "";
 bool        dirty = false;
 uint32_t    dirtySince = 0;
 
@@ -80,6 +83,11 @@ void load() {
   readString("w_ssid", cfg.ssid, sizeof cfg.ssid);
   readString("w_pass", cfg.pass, sizeof cfg.pass);
   readString("ap_pass", cfg.apPass, sizeof cfg.apPass);
+  readString("upd_try", failedVersion, sizeof failedVersion);
+  if (strcmp(failedVersion, FW_VERSION) == 0) {   // the update arrived: forget the note
+    failedVersion[0] = 0;
+    prefs.remove("upd_try");
+  }
   prefs.end();
 }
 
@@ -126,6 +134,14 @@ bool setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]) {
   return changed;
 }
 
+void rememberUpdate(const char* version) {
+  if (!open()) return;
+  prefs.putString("upd_try", version);
+  prefs.end();
+}
+
+const char* failedUpdate() { return failedVersion; }
+
 void flush() {
   if (!dirty) return;
   dirty = false;
@@ -137,7 +153,7 @@ void flush() {
 }
 
 void tick(uint32_t now) {
-  if (dirty && now - dirtySince >= SAVE_DELAY_MS) flush();
+  if (dirty && (int32_t)(now - dirtySince) >= (int32_t)SAVE_DELAY_MS) flush();
 }
 
 }  // namespace store

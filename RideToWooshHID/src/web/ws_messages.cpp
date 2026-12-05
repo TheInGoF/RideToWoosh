@@ -9,6 +9,7 @@
 #include "../output/hid_keyboard.h"
 #include "../storage/config_store.h"
 #include "../update/updater.h"
+#include "../util/utf8.h"
 
 namespace wsmsg {
 namespace {
@@ -118,7 +119,7 @@ String state(const RideInfo& ride) {
   JsonObject r = doc["ride"].to<JsonObject>();
   r["on"] = ride.on;
   if (ride.on) {
-    r["name"] = ride.name;
+    r["name"] = utf8::valid(ride.name) ? ride.name : "Zwift Ride";
     r["addr"] = ride.addr;
     int battery = ridelink::battery();
     if (battery >= 0) r["batt"] = battery;
@@ -149,6 +150,7 @@ String state(const RideInfo& ride) {
   c["hold"] = cfg.hold;
   c["apPassSet"] = cfg.apPass[0] != 0;
   c["ota"] = updater::supported();
+  c["failedVersion"] = store::failedUpdate();
   return toString(doc);
 }
 
@@ -172,6 +174,7 @@ String pressed(uint32_t mask) {
 
 String update() {
   updater::Status st = updater::status();
+  utf8::trim(st.notes);            // the notes may be cut inside a character
   JsonDocument doc;
   doc["t"] = "upd";
   doc["s"] = name(st.state);

@@ -35,7 +35,10 @@
     let text, label = "", kind = "";
     if (!dev.cfg.ota) text = t("upd.noOta");
     else if (upd.s === "checking") text = t("upd.checking");
-    else if (upd.s === "available") { text = t("upd.available", { v: upd.latest }); label = t("upd.badgeNew"); kind = "new"; }
+    else if (upd.s === "available") {
+      text = t("upd.available", { v: upd.latest }) + (dev.cfg.failedVersion === upd.latest ? " " + t("upd.failedBefore") : "");
+      label = t("upd.badgeNew"); kind = "new";
+    }
     else if (upd.s === "downloading") text = t("upd.downloading", { pct: upd.pct });
     else if (upd.s === "done") text = t("upd.done");
     else if (upd.s === "error") { text = t("upd.error") + " " + t("upd.err." + (upd.err || "other")); kind = "warn"; label = t("upd.badgeError"); }
@@ -102,12 +105,15 @@
     const body = new FormData();
     body.append("firmware", file);
     App.toast(t("upd.uploading"));
+    const submit = e.target.querySelector("button");
+    submit.disabled = true;
     try {
       const reply = await fetch("/update", { method: "POST", body, headers: { "X-Requested-With": "RideToWoosh" } });
       App.toast(reply.ok ? t("upd.done") : t("upd.error") + " " + t("upd.err.flash"));
     } catch (_) {
       App.toast(t("upd.error") + " " + t("upd.err.connect"));
     }
+    submit.disabled = false;
   });
 
   $("modeSeg").addEventListener("click", e => {

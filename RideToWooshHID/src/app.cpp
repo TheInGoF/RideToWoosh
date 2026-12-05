@@ -26,6 +26,7 @@ int      shownBattery = -1;
 bool     stateDirty = true;
 uint32_t lastState = 0;
 uint32_t restartAt = 0;
+bool     autoBlocked = false;      // the newest release failed to start before
 
 void scheduleRestart() {
   if (!restartAt) restartAt = millis() + RESTART_DELAY_MS;
@@ -152,6 +153,10 @@ void loop() {
     while (xQueueReceive(buttonMasks, &mask, 0) == pdTRUE);
   }
 
+  // Safety net: a change that did not fit into the queue is picked up here.
+  uint32_t latest = ridelink::pressedMask();
+  if (latest != pressedMask && uxQueueMessagesWaiting(buttonMasks) == 0) handleButtons(latest, millis());
+
   uint32_t now = millis();
   hidkb::tick(now);
 
@@ -161,14 +166,20 @@ void loop() {
   wifi::tick(now);
   store::tick(now);
   web::tick(now);
-  updater::tick(now, wifi::online(), ride.on, store::settings().autoUpdate);
+  updater::tick(now, wifi::online(), ride.on, store::settings().autoUpdate && !autoBlocked);
 
   String networks;
   if (wifi::takeScanResult(networks)) web::broadcast(wsmsg::scan(networks));
 
   if (updater::takeChanged()) {
     web::broadcast(wsmsg::update());
-    if (updater::status().state == updater::State::Done) scheduleRestart();
+    updater::Status st = updater::status();
+    // Do not install by itself a version that already failed to start.
+    autoBlocked = st.latest[0] && strcmp(st.latest, store::failedUpdate()) == 0;
+    if (st.state == updater::State::Done && !restartAt) {
+      store::rememberUpdate(st.latest);      // empty after a manual upload
+      scheduleRestart();
+    }
   }
   publishState(now);
 

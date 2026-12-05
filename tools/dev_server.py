@@ -62,7 +62,7 @@ class Stick:
         data = copy.deepcopy(SCENES[scene])
         self.dev = {"t": "state", "fw": "2.0.0", "host": "ridetowoosh", "repo": "TheInGoF/RideToWoosh", "up": 4321, "heap": 151000,
                     "ride": data["ride"], "hid": data["hid"], "wifi": data["wifi"],
-                    "cfg": {"autoUpdate": False, "hold": False, "apPassSet": False, "ota": True}}
+                    "cfg": {"autoUpdate": False, "hold": False, "apPassSet": False, "ota": True, "failedVersion": ""}}
         self.upd = {"t": "upd", "pct": 0, "err": "", "latest": "", "notes": "", **data["upd"]}
         self.map = dict(DEFAULT_MAP)
 

@@ -165,7 +165,8 @@
   "upload": "Hochladen",
   "uploading": "Lade hoch …",
   "updated": "Aktualisiert auf Version {v}",
-  "onGithub": "Alle Details auf GitHub"
+  "onGithub": "Alle Details auf GitHub",
+  "failedBefore": "Diese Version ist hier schon einmal nicht gestartet; sie wird nicht mehr von selbst installiert."
  },
  "bt": {
   "title": "Bluetooth und Tasten",

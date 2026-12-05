@@ -12,4 +12,7 @@ void begin();
 // Battery level of the Ride in percent, -1 if unknown.
 int battery();
 
+// The buttons pressed right now (bit n = button n).
+uint32_t pressedMask();
+
 }  // namespace ridelink

@@ -70,7 +70,7 @@ const App = (() => {
     lastFocus = document.activeElement;
     const modal = $(id);
     modal.hidden = false;
-    const first = modal.querySelector("[autofocus],input,button:not([data-close])") || modal.querySelector("button");
+    const first = modal.querySelector("[data-focus],input,button:not([data-close])") || modal.querySelector("button");
     if (first) first.focus();
   }
   function closeModal(id) {

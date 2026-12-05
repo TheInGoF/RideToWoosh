@@ -4,7 +4,7 @@
 // A notification is one type byte followed by a protobuf message:
 //   0x23 keypad status   field 1 (varint)  button map, a pressed button is a 0 bit
 //                        field 3 (nested)  analog lever {1: id, 2: sint value -100..100}
-//   0x19 battery level   one byte, percent
+//   0x19 battery level   first varint field, percent
 // The button layout follows the public reverse engineering by MAKINOLO.
 #pragma once
 #include <stddef.h>

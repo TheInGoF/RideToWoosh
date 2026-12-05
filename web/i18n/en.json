@@ -165,7 +165,8 @@
   "upload": "Upload",
   "uploading": "Uploading…",
   "updated": "Updated to version {v}",
-  "onGithub": "All details on GitHub"
+  "onGithub": "All details on GitHub",
+  "failedBefore": "This version already failed to start here once; it is no longer installed automatically."
  },
  "bt": {
   "title": "Bluetooth and keys",

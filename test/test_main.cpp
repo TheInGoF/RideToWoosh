@@ -7,6 +7,7 @@
 #include "../RideToWooshHID/src/input/ride_protocol.h"
 #include "../RideToWooshHID/src/output/keymap.h"
 #include "../RideToWooshHID/src/update/version.h"
+#include "../RideToWooshHID/src/util/utf8.h"
 
 static int failures = 0;
 #define CHECK(cond) \
@@ -82,10 +83,13 @@ static void testProtocol() {
   // Every truncation of a valid message is handled.
   for (size_t n = 0; n < levers.size(); n++) ride::decodeKeypad(levers.data(), n, pressed);
 
-  const uint8_t battery[] = {ride::MSG_BATTERY, 82};
-  const uint8_t badBattery[] = {ride::MSG_BATTERY, 200};
+  const uint8_t battery[] = {ride::MSG_BATTERY, 0x10, 82};
+  const uint8_t badBattery[] = {ride::MSG_BATTERY, 0x10, 0xC8, 0x01};   // 200
+  const uint8_t noLevel[] = {ride::MSG_BATTERY, 0x12, 0x00};            // not a varint field
   CHECK(ride::decodeBattery(battery, sizeof battery) == 82);
   CHECK(ride::decodeBattery(badBattery, sizeof badBattery) == -1);
+  CHECK(ride::decodeBattery(noLevel, sizeof noLevel) == -1);
+  CHECK(ride::decodeBattery(battery, 2) == -1);
   CHECK(ride::decodeBattery(a.data(), a.size()) == -1);
 }
 
@@ -127,7 +131,17 @@ static void testVersion() {
   CHECK(!version::isNewer("latest", "2.0.0") && !version::isNewer("", "2.0.0") && !version::isNewer(nullptr, "2.0.0"));
 }
 
+static void testUtf8() {
+  CHECK(utf8::valid("") && utf8::valid("Heimnetz") && utf8::valid("Gr\xc3\xbc\xc3\x9f" "e \xe2\x80\x9e\xf0\x9f\x9a\xb2"));
+  CHECK(!utf8::valid("ab\xc3") && !utf8::valid("\xff") && !utf8::valid("a\x80" "b") && !utf8::valid(nullptr));
+  CHECK(!utf8::valid("\xc0\xaf") && !utf8::valid("\xed\xa0\x80"));      // overlong, surrogate
+  char cut[] = "Men\xc3\xbc\xe2\x80";                                    // ends inside a character
+  utf8::trim(cut);
+  CHECK(strcmp(cut, "Men\xc3\xbc") == 0);
+}
+
 int main() {
+  testUtf8();
   testProtocol();
   testButtons();
   testKeymap();
