@@ -24,6 +24,7 @@ uint32_t pressedMask = 0;
 bool     hidWasConnected = false;
 int      shownBattery = -1;
 bool     stateDirty = true;
+bool     buttonsDirty = false;
 uint32_t lastState = 0;
 uint32_t restartAt = 0;
 bool     autoBlocked = false;      // the newest release failed to start before
@@ -56,7 +57,7 @@ void handle(const Event& e) {
     case Ev::WsHello:
       web::sendTo(e.client, wsmsg::state(ride));
       web::sendTo(e.client, wsmsg::mapping());
-      web::sendTo(e.client, wsmsg::update());
+      web::sendTo(e.client, wsmsg::update(updater::status()));
       if (pressedMask) web::sendTo(e.client, wsmsg::pressed(pressedMask));
       if (wifi::online()) updater::requestCheck(false);   // someone opened the UI
       return;
@@ -98,10 +99,11 @@ void handle(const Event& e) {
   stateDirty = true;
 }
 
+// Keys first; the browsers get only the newest mask.
 void handleButtons(uint32_t mask, uint32_t now) {
   hidkb::update(mask, pressedMask, store::settings().hold, now);
   pressedMask = mask;
-  web::broadcast(wsmsg::pressed(mask));
+  buttonsDirty = true;
 }
 
 void publishState(uint32_t now) {
@@ -157,6 +159,11 @@ void loop() {
   uint32_t latest = ridelink::pressedMask();
   if (latest != pressedMask && uxQueueMessagesWaiting(buttonMasks) == 0) handleButtons(latest, millis());
 
+  if (buttonsDirty) {
+    buttonsDirty = false;
+    if (web::clients()) web::broadcast(wsmsg::pressed(pressedMask));
+  }
+
   uint32_t now = millis();
   hidkb::tick(now);
 
@@ -172,12 +179,12 @@ void loop() {
   if (wifi::takeScanResult(networks)) web::broadcast(wsmsg::scan(networks));
 
   if (updater::takeChanged()) {
-    web::broadcast(wsmsg::update());
     updater::Status st = updater::status();
+    web::broadcast(wsmsg::update(st));
     // Do not install by itself a version that already failed to start.
     autoBlocked = st.latest[0] && strcmp(st.latest, store::failedUpdate()) == 0;
     if (st.state == updater::State::Done && !restartAt) {
-      store::rememberUpdate(st.latest);      // empty after a manual upload
+      if (!st.manual) store::rememberUpdate(st.latest);
       scheduleRestart();
     }
   }

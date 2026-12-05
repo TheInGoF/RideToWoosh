@@ -35,6 +35,19 @@ void release(Slot& s) {
   s = Slot();
 }
 
+void releaseEverything() {
+  keyboard.releaseAll();
+  for (Slot& s : slots) s = Slot();
+}
+
+// False while no training device is connected; forgets keys that were down.
+bool linkReady() {
+  bool now = keyboard.isConnected();
+  if (!now && wasConnected) releaseEverything();
+  wasConnected = now;
+  return now;
+}
+
 }  // namespace
 
 void begin() {
@@ -54,19 +67,10 @@ bool peer(char addr[18], bool& randomAddress) {
   return true;
 }
 
-void releaseAll() {
-  keyboard.releaseAll();
-  for (Slot& s : slots) s = Slot();
-}
+void releaseAll() { releaseEverything(); }
 
 void update(uint32_t pressed, uint32_t previous, bool holdMode, uint32_t now) {
-  bool isConnected = keyboard.isConnected();
-  if (!isConnected) {
-    if (wasConnected) releaseAll();       // forget keys that were down
-    wasConnected = false;
-    return;
-  }
-  wasConnected = true;
+  if (!linkReady()) return;
 
   uint32_t rising = pressed & ~previous;
   uint32_t falling = previous & ~pressed;
@@ -97,10 +101,7 @@ void update(uint32_t pressed, uint32_t previous, bool holdMode, uint32_t now) {
 }
 
 void tick(uint32_t now) {
-  if (!keyboard.isConnected()) {
-    if (wasConnected) { releaseAll(); wasConnected = false; }
-    return;
-  }
+  if (!linkReady()) return;
   for (Slot& s : slots) {
     if (s.code && s.tap && (int32_t)(now - s.releaseAt) >= 0) release(s);
   }

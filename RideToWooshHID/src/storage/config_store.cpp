@@ -45,9 +45,12 @@ void selectPartition() {
   partition = PARTITION;
 }
 
-void readString(const char* name, char* out, size_t size) {
+// False if nothing is stored under that name.
+bool readString(const char* name, char* out, size_t size) {
   out[0] = 0;
-  if (prefs.isKey(name)) prefs.getString(name, out, size);
+  if (!prefs.isKey(name)) return false;
+  prefs.getString(name, out, size);
+  return true;
 }
 
 void setDefaults() {
@@ -71,8 +74,7 @@ void load() {
   bool any = false;
   for (size_t i = 0; i < buttons::COUNT; i++) {
     char raw[16];
-    readString(buttons::TABLE[i].id, raw, sizeof raw);
-    if (prefs.isKey(buttons::TABLE[i].id)) any = true;
+    if (readString(buttons::TABLE[i].id, raw, sizeof raw)) any = true;
     if (!keymap::normalize(raw, keys[i])) keys[i][0] = 0;
   }
   // First start only. A mapping the user emptied on purpose stays empty.
@@ -119,19 +121,13 @@ static void markDirty() {
   dirtySince = millis();
 }
 
-static bool setKey(size_t button, const char* token) {
-  char t[keymap::TOKEN_MAX];
-  if (button >= buttons::COUNT || !keymap::normalize(token, t)) return false;
-  if (strcmp(keys[button], t) == 0) return false;
-  strcpy(keys[button], t);
-  markDirty();
-  return true;
-}
-
-bool setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]) {
-  bool changed = false;
-  for (size_t i = 0; i < buttons::COUNT; i++) changed |= setKey(i, map[i]);
-  return changed;
+void setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]) {
+  for (size_t i = 0; i < buttons::COUNT; i++) {
+    char t[keymap::TOKEN_MAX];
+    if (!keymap::normalize(map[i], t) || strcmp(keys[i], t) == 0) continue;
+    strcpy(keys[i], t);
+    markDirty();
+  }
 }
 
 void rememberUpdate(const char* version) {

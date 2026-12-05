@@ -23,9 +23,9 @@ Settings& settings();
 void saveSettings();         // writes immediately
 
 const char* key(size_t button);
-// Returns true if something changed. The mapping is written to flash a
-// moment later (see tick), so a burst of changes costs a single write.
-bool setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]);
+// The mapping is written to flash a moment later (see tick), so a burst of
+// changes costs a single write.
+void setAll(const char map[buttons::COUNT][keymap::TOKEN_MAX]);
 
 // Update bookkeeping. rememberUpdate() notes the version the stick is about
 // to boot into. If a different version is running at the next start, that

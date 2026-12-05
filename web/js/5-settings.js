@@ -65,9 +65,7 @@
     if (!dev) return;
     renderWifi(dev.wifi);
     renderUpdate();
-    $("btRide").textContent = dev.ride.on
-      ? dev.ride.name + (dev.ride.batt != null ? " · " + t("ride.battery", { pct: dev.ride.batt }) : "")
-      : t("ride.searching");
+    $("btRide").textContent = dev.ride.on ? App.rideLabel(dev.ride) : t("ride.searching");
     $("btHid").textContent = dev.hid.on
       ? t("conn.on") + (dev.hid.addr ? " · " + dev.hid.addr + (dev.hid.priv ? " " + t("hid.private") : "") : "")
       : t("hid.waiting");

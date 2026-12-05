@@ -22,6 +22,7 @@ struct Status {
   char     notes[1200] = "";     // its release notes (may be cut off)
   char     error[24] = "";       // short error code for the web UI
   uint8_t  percent = 0;
+  bool     manual = false;      // Done after a file upload, not a release
 };
 
 void begin();

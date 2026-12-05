@@ -14,6 +14,7 @@
 //     bt_forget · restart
 #pragma once
 #include <Arduino.h>
+#include "../update/updater.h"
 
 namespace wsmsg {
 
@@ -30,7 +31,7 @@ struct RideInfo {
 String state(const RideInfo& ride);
 String mapping();
 String pressed(uint32_t mask);
-String update();
+String update(updater::Status st);
 String scan(const String& networksJson);
 
 }  // namespace wsmsg

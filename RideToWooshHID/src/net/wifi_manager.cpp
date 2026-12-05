@@ -91,10 +91,14 @@ void stopAp() {
   Serial.println("[wifi] access point off");
 }
 
-void startAttempt(uint32_t now) {
+void beginSta() {
   const store::Settings& cfg = store::settings();
+  WiFi.begin(cfg.ssid, cfg.pass[0] ? cfg.pass : nullptr);   // no password = open network
+}
+
+void startAttempt(uint32_t now) {
   WiFi.disconnect();
-  WiFi.begin(cfg.ssid, cfg.pass[0] ? cfg.pass : nullptr);
+  beginSta();
   attempting = true;
   startNow = false;
   lastFail = Fail::None;
@@ -105,7 +109,7 @@ void startAttempt(uint32_t now) {
   state.sta = Sta::Connecting;
   state.fail = Fail::None;
   changed = true;
-  Serial.printf("[wifi] connecting to '%s'\n", cfg.ssid);
+  Serial.printf("[wifi] connecting to '%s'\n", store::settings().ssid);
 }
 
 void attemptFailed(uint32_t now, Fail why) {
@@ -204,8 +208,7 @@ void tick(uint32_t now) {
   }
   if (attempting && reconnectAt && (int32_t)(now - reconnectAt) >= 0) {
     reconnectAt = 0;
-    const store::Settings& cfg = store::settings();
-    WiFi.begin(cfg.ssid, cfg.pass[0] ? cfg.pass : nullptr);
+    beginSta();
   }
   if (attempting && (int32_t)(now - attemptStart) > (int32_t)ATTEMPT_TIMEOUT_MS) {
     attemptFailed(now, lastFail == Fail::None ? Fail::Other : lastFail);
@@ -226,8 +229,7 @@ void tick(uint32_t now) {
   }
 
   if (state.sta == Sta::Connected) {
-    int8_t rssi = WiFi.RSSI();
-    if (abs(rssi - state.rssi) >= 5) { state.rssi = rssi; changed = true; }
+    state.rssi = WiFi.RSSI();          // goes out with the regular state refresh
     uint32_t up = now - connectedAt;
     if (state.ap && ((up > AP_LINGER_MS && state.apClients == 0) || up > AP_MAX_LINGER_MS)) stopAp();
     return;

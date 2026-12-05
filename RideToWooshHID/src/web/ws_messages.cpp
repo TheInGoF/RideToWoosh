@@ -23,9 +23,7 @@ void postSimple(app::Ev type, uint32_t client) {
 
 // Copies a JSON string into a fixed buffer. False if missing or too long.
 bool copy(const char* s, char* out, size_t size) {
-  if (!s || strlen(s) >= size) return false;
-  strcpy(out, s);
-  return true;
+  return s && strlcpy(out, s, size) < size;
 }
 
 String toString(const JsonDocument& doc) {
@@ -172,8 +170,7 @@ String pressed(uint32_t mask) {
   return toString(doc);
 }
 
-String update() {
-  updater::Status st = updater::status();
+String update(updater::Status st) {
   utf8::trim(st.notes);            // the notes may be cut inside a character
   JsonDocument doc;
   doc["t"] = "upd";

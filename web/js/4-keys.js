@@ -55,8 +55,11 @@
       cap.classList.toggle("empty", !key);
       cap.setAttribute("aria-label", buttonName(id) + ": " + (key ? keyLabel(key) : t("keys.none")) + ". " + t("keys.change"));
       row.classList.toggle("conflict", !!key && users[key].size > 1);
-      row.classList.toggle("active", pressed.includes(id));
     });
+    markActive();
+  }
+  function markActive() {
+    document.querySelectorAll(".maprow").forEach(row => row.classList.toggle("active", pressed.includes(row.dataset.btn)));
   }
 
   function change(next, message) {
@@ -77,7 +80,7 @@
                           onclick: () => choose(token) }, keyLabel(token).toUpperCase());
   }
   function buildPicker() {
-    const fill = (id, tokens) => { $(id).textContent = ""; $(id).append(...tokens.map(pickerKey)); };
+    const fill = (id, tokens) => $(id).replaceChildren(...tokens.map(pickerKey));
     fill("pkSpecial", SPECIAL);
     fill("pkLetters", "abcdefghijklmnopqrstuvwxyz".split(""));
     fill("pkNumbers", "1234567890".split(""));
@@ -124,7 +127,8 @@
   });
 
   on("map", renderMap);
-  on("btn", ids => { pressed = ids; renderMap(); });
-  on("lang", () => { buildGroups(); buildPicker(); });
+  on("btn", ids => { pressed = ids; markActive(); });
+  on("lang", buildGroups);
+  buildPicker();
   on("pick", openPicker);
 })();

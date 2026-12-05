@@ -106,6 +106,7 @@ void check() {
   http.addHeader("Accept", "application/vnd.github+json");
   int code = http.GET();
   CappedBuffer body;
+  body.data.reserve(API_REPLY_MAX);
   if (code == HTTP_CODE_OK) http.writeToStream(&body);
   http.end();
 
@@ -327,7 +328,10 @@ bool uploadWrite(const uint8_t* data, size_t len) {
 bool uploadEnd() {
   bool ok = Update.end(true);
   flashBusy = false;
-  if (ok) setState(State::Done);
+  if (ok) {
+    edit([](Status& st) { st.manual = true; });
+    setState(State::Done);
+  }
   return ok;
 }
 

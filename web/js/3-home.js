@@ -12,9 +12,7 @@
 
     $("cRide").classList.toggle("on", !!ride.on);
     $("rideState").textContent = ride.on ? t("conn.on") : t("ride.searching");
-    $("rideDetail").textContent = ride.on
-      ? ride.name + (ride.batt != null ? " · " + t("ride.battery", { pct: ride.batt }) : "")
-      : t("ride.help");
+    $("rideDetail").textContent = ride.on ? App.rideLabel(ride) : t("ride.help");
 
     $("cHid").classList.toggle("on", !!hid.on);
     $("hidState").textContent = hid.on ? t("conn.on") : t("hid.waiting");

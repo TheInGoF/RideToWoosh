@@ -5,7 +5,7 @@
 const App = (() => {
   const $ = id => document.getElementById(id);
   const listeners = {};
-  const state = { online: false, dev: null, map: {}, upd: { s: "idle" }, pressed: [] };
+  const state = { online: false, dev: null, map: {}, upd: { s: "idle" } };
   let lang = "en", socket = null, lastFocus = null, toastTimer = 0;
 
   const on = (type, fn) => (listeners[type] = listeners[type] || []).push(fn);
@@ -118,7 +118,8 @@ const App = (() => {
   const NAMES = { SPACE: "Space", ENTER: "Enter", ESC: "Esc", TAB: "Tab", BKSP: "⌫", PGUP: "PgUp", PGDN: "PgDn" };
   const keyLabel = token => ARROWS[token] || NAMES[token] || token || "";
   const buttonName = id => t("btn." + id);
+  const rideLabel = ride => ride.name + (ride.batt != null ? " · " + t("ride.battery", { pct: ride.batt }) : "");
 
   return { $, el, on, emit, t, setLang, startLang, send, connect, state, openModal, closeModal, openModalId,
-           ask, toast, keyLabel, buttonName, get lang() { return lang; } };
+           ask, toast, keyLabel, buttonName, rideLabel, get lang() { return lang; } };
 })();

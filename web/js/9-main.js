@@ -18,16 +18,19 @@
                                     onclick: () => go(view) });
       button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[view]}</svg>`;
       button.append(el("span", null, t("nav." + view)));
-      if (view === "settings" && App.state.upd.s === "available") button.append(el("span", { class: "pip", title: t("upd.badgeNew") }));
+      if (view === "settings") button.append(el("span", { class: "pip", title: t("upd.badgeNew"), hidden: true }));
       tabs.append(button);
     }
+    showPip();
   }
+  const showPip = () => { $("tabs").querySelector(".pip").hidden = App.state.upd.s !== "available"; };
 
   function go(view, focus = true) {
     if (!VIEWS.includes(view)) view = "home";
     current = view;
     VIEWS.forEach(v => { $("v-" + v).hidden = v !== view; });
-    buildTabs();
+    $("tabs").querySelectorAll("button").forEach(b =>
+      b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view);
     window.scrollTo(0, 0);
     if (focus) $("h-" + view).focus({ preventScroll: true });
@@ -42,7 +45,7 @@
   });
   on("go", go);
   on("lang", buildTabs);
-  on("upd", buildTabs);
+  on("upd", showPip);
   window.addEventListener("hashchange", () => go(location.hash.slice(1), false));
 
   Cockpit.mount($("cockpit"));
